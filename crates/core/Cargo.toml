@@ -79,7 +79,7 @@ unstable-wasm = ["dep:js-sys", "dep:serde-wasm-bindgen", "dep:serde_bytes", "dep
 
 [dependencies]
 # Bindings and library must come from the same UniFFI version.
-uniffi = { version = "=0.32.2", optional = true, default-features = false }
+uniffi = { version = "=0.33.0", optional = true, default-features = false }
 # The command line tool that writes the JavaScript side has to have the
 # version of the crate. It comes from nixpkgs, so after a flake update that
 # brings a new one, set its version here and in bindings/wasm/Cargo.toml.
