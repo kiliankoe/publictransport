@@ -221,7 +221,7 @@ def codable(code: Code) -> None:
 def hide_helpers(code: Code) -> None:
     """Keep what only the generated code calls out of the public names."""
     code.replace("converter types", r"^public struct (FfiConverterType\w+)", r"struct \1")
-    code.replace("converter functions", r"^public func (FfiConverterType\w+_(?:lift|lower))", r"func \1")
+    code.replace("converter functions", r"^((?:@\w+ )*)public func (FfiConverterType\w+_(?:lift|lower))", r"\1func \2")
     code.replace("initialization", r"^public func (uniffiEnsure\w+)", r"func \1", 1)
     # Nobody outside can make a registry from a handle or a subclass of
     # it, so the members UniFFI needs for that can stay inside.
@@ -239,7 +239,7 @@ def hide_helpers(code: Code) -> None:
     for name in ("localScheduledTime", "localExpectedTime"):
         code.replace(name, rf"^public func {name}\(", f"func {name}(", 3)
     code.replace("local time type", r"^public typealias LocalTime\b", "typealias LocalTime", 1)
-    declared = r"^(?:public|open) (?:final )?(?:struct|enum|class|protocol|func|typealias) (\w+)"
+    declared = r"^(?:@\w+ )*(?:public|open) (?:final )?(?:struct|enum|class|protocol|func|typealias) (\w+)"
     for name in re.findall(declared, code.text, flags=re.MULTILINE):
         if re.search(r"Ffi|[Uu]niffi|Protocol$", name) and name not in RENAMED.values():
             fail(f"{name} is a helper and still public")
