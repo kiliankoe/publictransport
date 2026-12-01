@@ -67,15 +67,14 @@ def _no_options(name: str, *options: object) -> None:
 
 
 def _place(place: Place | Location | Coordinate | str) -> Place:
-    # The generated variants are not typed as a `Place`.
     if isinstance(place, Place):
         return place
     if isinstance(place, Location):
-        return Place.LOCATION(place)  # pyright: ignore[reportReturnType]
+        return Place.LOCATION(place)
     if isinstance(place, Coordinate):
-        return Place.COORDINATE(place)  # pyright: ignore[reportReturnType]
+        return Place.COORDINATE(place)
     if isinstance(place, str):  # pyright: ignore[reportUnnecessaryIsInstance]
-        return Place.ID(place)  # pyright: ignore[reportReturnType]
+        return Place.ID(place)
     message = f"a Location, a Coordinate, a Place or an ID is needed, not {place!r}"
     raise TypeError(message)
 
@@ -135,7 +134,7 @@ def _trips_query(  # noqa: PLR0913
     return TripsQuery(
         origin=_place(origin),
         destination=_place(destination),
-        time=time,  # pyright: ignore[reportArgumentType]
+        time=time,
         limit=limit,
         page=page,
     )

@@ -64,7 +64,7 @@ LOCATIONS = LocationQuery(text="Hauptbahnhof")
 JOURNEY_ID = next(
     departure.journey_id
     for departure in EFA.parse_departures(
-        DeparturesQuery(stop=Place.ID("x")),  # pyright: ignore[reportArgumentType]
+        DeparturesQuery(stop=Place.ID("x")),
         HttpResponse(
             status=200,
             headers=[],
@@ -136,7 +136,7 @@ class TooLarge(httpx.SyncByteStream, httpx.AsyncByteStream):
             MOTIS,
             "departures",
             DeparturesQuery(
-                stop=Place.ID("de-DELFI_de:14612:28"),  # pyright: ignore[reportArgumentType]
+                stop=Place.ID("de-DELFI_de:14612:28"),
             ),
             "motis/transitous-stoptimes.json",
         ),
@@ -144,7 +144,7 @@ class TooLarge(httpx.SyncByteStream, httpx.AsyncByteStream):
             EFA,
             "arrivals",
             DeparturesQuery(
-                stop=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
+                stop=Place.ID("de:14612:28"),
             ),
             "efa/vvo-arrivals.json",
         ),
@@ -152,10 +152,9 @@ class TooLarge(httpx.SyncByteStream, httpx.AsyncByteStream):
         (
             EFA,
             "trips",
-            # The generated `Place.ID` is not typed as a `Place`.
             TripsQuery(
-                origin=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
-                destination=Place.ID("de:14612:13"),  # pyright: ignore[reportArgumentType]
+                origin=Place.ID("de:14612:28"),
+                destination=Place.ID("de:14612:13"),
             ),
             "efa/vvo-trip.json",
         ),
@@ -194,8 +193,8 @@ def test_empty_window_of_time_is_followed_once(call: Call) -> None:
         protocol=Protocol.OTP_TRANSMODEL,
     )
     query = TripsQuery(
-        origin=Place.ID("NSR:StopPlace:337"),  # pyright: ignore[reportArgumentType]
-        destination=Place.ID("NSR:StopPlace:451"),  # pyright: ignore[reportArgumentType]
+        origin=Place.ID("NSR:StopPlace:337"),
+        destination=Place.ID("NSR:StopPlace:451"),
     )
     next_query = TripsQuery(
         origin=query.origin, destination=query.destination, page="after"
@@ -248,7 +247,7 @@ def test_rejected_query_sends_no_request(call: Call) -> None:
         id="vvo", name="VVO", endpoint="https://efa.example/std3", protocol=Protocol.EFA
     )
     query = DeparturesQuery(
-        stop=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
+        stop=Place.ID("de:14612:28"),
         time=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     sent: list[httpx.Request] = []
@@ -424,8 +423,8 @@ EFA_FIXTURES = {
 # The reference to the trips after those of the fixture.
 LATER = EFA.parse_trips(
     TripsQuery(
-        origin=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
-        destination=Place.ID("de:14612:13"),  # pyright: ignore[reportArgumentType]
+        origin=Place.ID("de:14612:28"),
+        destination=Place.ID("de:14612:13"),
     ),
     HttpResponse(
         status=200, headers=[], body=(FIXTURES / EFA_FIXTURES["trips"]).read_bytes()
@@ -447,7 +446,6 @@ def sent_by(operation: str, *args: object, **options: object) -> list[httpx.Requ
     return sent
 
 
-# The generated variants of `Place` and `TripTime` are not typed as such.
 @pytest.mark.parametrize(
     ("operation", "args", "options", "query"),
     [
@@ -462,7 +460,7 @@ def sent_by(operation: str, *args: object, **options: object) -> list[httpx.Requ
             ["de:14612:28"],
             {"time": TIME, "limit": 7},
             DeparturesQuery(
-                stop=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
+                stop=Place.ID("de:14612:28"),
                 time=TIME,
                 limit=7,
             ),
@@ -472,7 +470,7 @@ def sent_by(operation: str, *args: object, **options: object) -> list[httpx.Requ
             [FOREIGN_STOP],
             {},
             DeparturesQuery(
-                stop=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
+                stop=Place.ID("de:14612:28"),
             ),
         ),
         (
@@ -480,9 +478,9 @@ def sent_by(operation: str, *args: object, **options: object) -> list[httpx.Requ
             [FOREIGN_STOP, "de:14612:13"],
             {"depart_at": TIME, "limit": 3},
             TripsQuery(
-                origin=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
-                destination=Place.ID("de:14612:13"),  # pyright: ignore[reportArgumentType]
-                time=TripTime.DEPART_AT(TIME),  # pyright: ignore[reportArgumentType]
+                origin=Place.ID("de:14612:28"),
+                destination=Place.ID("de:14612:13"),
+                time=TripTime.DEPART_AT(TIME),
                 limit=3,
             ),
         ),
@@ -491,9 +489,9 @@ def sent_by(operation: str, *args: object, **options: object) -> list[httpx.Requ
             ["de:14612:28", DRESDEN],
             {"arrive_by": TIME},
             TripsQuery(
-                origin=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
-                destination=Place.COORDINATE(DRESDEN),  # pyright: ignore[reportArgumentType]
-                time=TripTime.ARRIVE_BY(TIME),  # pyright: ignore[reportArgumentType]
+                origin=Place.ID("de:14612:28"),
+                destination=Place.COORDINATE(DRESDEN),
+                time=TripTime.ARRIVE_BY(TIME),
             ),
         ),
         (
@@ -501,8 +499,8 @@ def sent_by(operation: str, *args: object, **options: object) -> list[httpx.Requ
             ["de:14612:28", "de:14612:13"],
             {"page": LATER},
             TripsQuery(
-                origin=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
-                destination=Place.ID("de:14612:13"),  # pyright: ignore[reportArgumentType]
+                origin=Place.ID("de:14612:28"),
+                destination=Place.ID("de:14612:13"),
                 page=LATER,
             ),
         ),
@@ -527,7 +525,7 @@ def test_plain_call_sends_the_request_of_the_query_with_the_same_values(
         ("locations", [LOCATIONS], {"kinds": [LocationKind.STOP]}, TypeError),
         (
             "departures",
-            [DeparturesQuery(stop=Place.ID("x"))],  # pyright: ignore[reportArgumentType]
+            [DeparturesQuery(stop=Place.ID("x"))],
             {"time": TIME},
             TypeError,
         ),
@@ -535,8 +533,8 @@ def test_plain_call_sends_the_request_of_the_query_with_the_same_values(
             "trips",
             [
                 TripsQuery(
-                    origin=Place.ID("x"),  # pyright: ignore[reportArgumentType]
-                    destination=Place.ID("y"),  # pyright: ignore[reportArgumentType]
+                    origin=Place.ID("x"),
+                    destination=Place.ID("y"),
                 )
             ],
             {"depart_at": TIME},
@@ -549,8 +547,8 @@ def test_plain_call_sends_the_request_of_the_query_with_the_same_values(
             "trips",
             [
                 TripsQuery(
-                    origin=Place.ID("x"),  # pyright: ignore[reportArgumentType]
-                    destination=Place.ID("y"),  # pyright: ignore[reportArgumentType]
+                    origin=Place.ID("x"),
+                    destination=Place.ID("y"),
                 ),
                 (),
             ],
@@ -581,9 +579,9 @@ def test_location_the_network_cannot_name_is_an_invalid_query() -> None:
 def test_async_client_takes_the_plain_form_too() -> None:
     request = EFA.trips_request(
         TripsQuery(
-            origin=Place.ID("de:14612:28"),  # pyright: ignore[reportArgumentType]
-            destination=Place.COORDINATE(DRESDEN),  # pyright: ignore[reportArgumentType]
-            time=TripTime.DEPART_AT(TIME),  # pyright: ignore[reportArgumentType]
+            origin=Place.ID("de:14612:28"),
+            destination=Place.COORDINATE(DRESDEN),
+            time=TripTime.DEPART_AT(TIME),
         )
     )
     sent: list[httpx.URL] = []

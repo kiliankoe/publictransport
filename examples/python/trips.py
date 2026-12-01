@@ -3,6 +3,8 @@
 Then ask for the trips after the first ones.
 """
 
+from typing import Any
+
 from publictransport import (
     BundledNetwork,
     Client,
@@ -36,9 +38,11 @@ def print_trip(trip: Trip) -> None:
     print(f"  {times}, {int(duration / 60)} min, {trip.transfers()} change(s)")
     for leg in trip.legs:
         if isinstance(leg.kind, LegKind.TRANSIT):
+            # Type checkers do not know the fields of a variant, see the README.
+            transit: Any = leg.kind
             # The vehicle of the ride before goes on under this line.
             seated = ", stay seated" if leg.same_vehicle else ""
-            how = f"{leg.kind.line.name} to {leg.kind.direction or '?'}{seated}"
+            how = f"{transit.line.name} to {transit.direction or '?'}{seated}"
         elif isinstance(leg.kind, LegKind.WALK):
             how = "walk"
         else:

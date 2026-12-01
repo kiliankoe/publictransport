@@ -49,6 +49,7 @@ ignore = [
 include = ["python", "tests"]
 exclude = ["python/publictransport/_uniffi"]
 typeCheckingMode = "strict"
+reportUnnecessaryTypeIgnoreComment = "error"
 venvPath = "."
 venv = ".venv"
 
