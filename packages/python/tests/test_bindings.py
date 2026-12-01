@@ -115,12 +115,11 @@ def answer(name: str) -> HttpResponse:
 def test_conveniences_of_departures_and_trips_cross_the_boundary() -> None:
     vvo = BundledNetwork.VVO_EFA.network()
 
-    # The generated `Place.ID` is not typed as a `Place`.
-    stop = DeparturesQuery(stop=Place.ID("a"))  # pyright: ignore[reportArgumentType]
+    stop = DeparturesQuery(stop=Place.ID("a"))
     departure = vvo.parse_departures(stop, answer("vvo-departures.json"))[0]
     query = TripsQuery(
-        origin=Place.ID("a"),  # pyright: ignore[reportArgumentType]
-        destination=Place.ID("b"),  # pyright: ignore[reportArgumentType]
+        origin=Place.ID("a"),
+        destination=Place.ID("b"),
     )
     trip = vvo.parse_trips(query, answer("vvo-trip.json")).trips[0]
     start = trip.legs[0].departure
@@ -137,7 +136,7 @@ def test_conveniences_of_departures_and_trips_cross_the_boundary() -> None:
 
 def test_remarks_cross_the_boundary() -> None:
     departures = BundledNetwork.VRR_EFA.network().parse_departures(
-        DeparturesQuery(stop=Place.ID("a")),  # pyright: ignore[reportArgumentType]
+        DeparturesQuery(stop=Place.ID("a")),
         answer("vrr-departures.json"),
     )
 
@@ -156,9 +155,8 @@ def test_local_time_is_none_without_a_time_zone() -> None:
 def test_query_time_reaches_the_request() -> None:
     time = datetime(2026, 11, 16, 14, 24, tzinfo=timezone(timedelta(hours=1)))
 
-    # The generated `Place.ID` is not typed as a `Place`.
     query = DeparturesQuery(
-        stop=Place.ID("a"),  # pyright: ignore[reportArgumentType]
+        stop=Place.ID("a"),
         time=time,
     )
     request = MOTIS.departures_request(query)
@@ -179,16 +177,15 @@ def test_page_of_a_trips_answer_continues_the_query() -> None:
         b'{"direct":[],"itineraries":[],"previousPageCursor":"a","nextPageCursor":"b"}'
     )
 
-    # The generated `Place.ID` is not typed as a `Place`.
     query = TripsQuery(
-        origin=Place.ID("x"),  # pyright: ignore[reportArgumentType]
-        destination=Place.ID("y"),  # pyright: ignore[reportArgumentType]
+        origin=Place.ID("x"),
+        destination=Place.ID("y"),
     )
     found = MOTIS.parse_trips(query, HttpResponse(status=200, headers=[], body=body))
     request = MOTIS.trips_request(
         TripsQuery(
-            origin=Place.ID("x"),  # pyright: ignore[reportArgumentType]
-            destination=Place.ID("y"),  # pyright: ignore[reportArgumentType]
+            origin=Place.ID("x"),
+            destination=Place.ID("y"),
             page=found.later,
         )
     )
