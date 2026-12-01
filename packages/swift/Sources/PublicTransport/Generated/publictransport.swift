@@ -47,6 +47,13 @@ fileprivate extension ForeignBytes {
             data: rawBufferPointer.baseAddress?.assumingMemoryBound(to: UInt8.self)
         )
     }
+
+    init(mutableRawBufferPointer: UnsafeMutableRawBufferPointer) {
+        self.init(
+            len: Int32(mutableRawBufferPointer.count),
+            data: mutableRawBufferPointer.baseAddress?.assumingMemoryBound(to: UInt8.self)
+        )
+    }
 }
 
 // Converter for `&[u8]` / `[ByRef] bytes` arguments.
@@ -85,6 +92,21 @@ fileprivate enum FfiConverterByRefBytes: FfiConverter {
 
     static func write(_ value: Data, into buf: inout [UInt8]) {
         fatalError("ByRef bytes cannot be written to a buffer: zero-copy &[u8] is only supported in argument position, not nested in records/options/etc.")
+    }
+}
+
+// Converter for `&mut [u8]` / `[ByMutRef] bytes` arguments.
+//
+// Zero-copy and foreign -> Rust only, like `FfiConverterByRefBytes`, but the
+// buffer is writable: Rust's writes through the pointer land directly in the
+// caller's `Data`. The scope-bound `lower(_:_body:)` takes the `Data` `inout`
+// and runs the full FFI call inside `withUnsafeMutableBytes`, whose pointer is
+// only valid for the closure's duration.
+fileprivate enum FfiConverterByMutRefBytes {
+    static func lower<R>(_ value: inout Data, _ body: (ForeignBytes) throws -> R) rethrows -> R {
+        return try value.withUnsafeMutableBytes { rawBuf in
+            try body(ForeignBytes(mutableRawBufferPointer: rawBuf))
+        }
     }
 }
 
@@ -851,7 +873,7 @@ func FfiConverterTypeRegistry_lift(_ handle: UInt64) throws -> Registry {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeRegistry_lower(_ value: Registry) -> UInt64 {
+@Sendable func FfiConverterTypeRegistry_lower(_ value: Registry) -> UInt64 {
     return FfiConverterTypeRegistry.lower(value)
 }
 
@@ -921,7 +943,7 @@ func FfiConverterTypeArea_lift(_ buf: RustBuffer) throws -> Area {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeArea_lower(_ value: Area) -> RustBuffer {
+@Sendable func FfiConverterTypeArea_lower(_ value: Area) -> RustBuffer {
     return FfiConverterTypeArea.lower(value)
 }
 
@@ -1148,7 +1170,7 @@ func FfiConverterTypeArrival_lift(_ buf: RustBuffer) throws -> Arrival {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeArrival_lower(_ value: Arrival) -> RustBuffer {
+@Sendable func FfiConverterTypeArrival_lower(_ value: Arrival) -> RustBuffer {
     return FfiConverterTypeArrival.lower(value)
 }
 
@@ -1226,7 +1248,7 @@ func FfiConverterTypeAttribution_lift(_ buf: RustBuffer) throws -> Attribution {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeAttribution_lower(_ value: Attribution) -> RustBuffer {
+@Sendable func FfiConverterTypeAttribution_lower(_ value: Attribution) -> RustBuffer {
     return FfiConverterTypeAttribution.lower(value)
 }
 
@@ -1308,7 +1330,7 @@ func FfiConverterTypeCoordinate_lift(_ buf: RustBuffer) throws -> Coordinate {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeCoordinate_lower(_ value: Coordinate) -> RustBuffer {
+@Sendable func FfiConverterTypeCoordinate_lower(_ value: Coordinate) -> RustBuffer {
     return FfiConverterTypeCoordinate.lower(value)
 }
 
@@ -1400,7 +1422,7 @@ func FfiConverterTypeCoverage_lift(_ buf: RustBuffer) throws -> Coverage {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeCoverage_lower(_ value: Coverage) -> RustBuffer {
+@Sendable func FfiConverterTypeCoverage_lower(_ value: Coverage) -> RustBuffer {
     return FfiConverterTypeCoverage.lower(value)
 }
 
@@ -1468,7 +1490,7 @@ func FfiConverterTypeCoveringNetwork_lift(_ buf: RustBuffer) throws -> CoveringN
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeCoveringNetwork_lower(_ value: CoveringNetwork) -> RustBuffer {
+@Sendable func FfiConverterTypeCoveringNetwork_lower(_ value: CoveringNetwork) -> RustBuffer {
     return FfiConverterTypeCoveringNetwork.lower(value)
 }
 
@@ -1702,7 +1724,7 @@ func FfiConverterTypeDeparture_lift(_ buf: RustBuffer) throws -> Departure {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeDeparture_lower(_ value: Departure) -> RustBuffer {
+@Sendable func FfiConverterTypeDeparture_lower(_ value: Departure) -> RustBuffer {
     return FfiConverterTypeDeparture.lower(value)
 }
 
@@ -1788,7 +1810,7 @@ func FfiConverterTypeDeparturesQuery_lift(_ buf: RustBuffer) throws -> Departure
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeDeparturesQuery_lower(_ value: DeparturesQuery) -> RustBuffer {
+@Sendable func FfiConverterTypeDeparturesQuery_lower(_ value: DeparturesQuery) -> RustBuffer {
     return FfiConverterTypeDeparturesQuery.lower(value)
 }
 
@@ -1856,7 +1878,7 @@ func FfiConverterTypeGlobalId_lift(_ buf: RustBuffer) throws -> GlobalId {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeGlobalId_lower(_ value: GlobalId) -> RustBuffer {
+@Sendable func FfiConverterTypeGlobalId_lower(_ value: GlobalId) -> RustBuffer {
     return FfiConverterTypeGlobalId.lower(value)
 }
 
@@ -1995,7 +2017,7 @@ func FfiConverterTypeHafasOptions_lift(_ buf: RustBuffer) throws -> HafasOptions
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeHafasOptions_lower(_ value: HafasOptions) -> RustBuffer {
+@Sendable func FfiConverterTypeHafasOptions_lower(_ value: HafasOptions) -> RustBuffer {
     return FfiConverterTypeHafasOptions.lower(value)
 }
 
@@ -2077,7 +2099,7 @@ func FfiConverterTypeHafasProduct_lift(_ buf: RustBuffer) throws -> HafasProduct
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeHafasProduct_lower(_ value: HafasProduct) -> RustBuffer {
+@Sendable func FfiConverterTypeHafasProduct_lower(_ value: HafasProduct) -> RustBuffer {
     return FfiConverterTypeHafasProduct.lower(value)
 }
 
@@ -2169,7 +2191,7 @@ func FfiConverterTypeHeader_lift(_ buf: RustBuffer) throws -> Header {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeHeader_lower(_ value: Header) -> RustBuffer {
+@Sendable func FfiConverterTypeHeader_lower(_ value: Header) -> RustBuffer {
     return FfiConverterTypeHeader.lower(value)
 }
 
@@ -2257,7 +2279,7 @@ func FfiConverterTypeHttpRequest_lift(_ buf: RustBuffer) throws -> HttpRequest {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeHttpRequest_lower(_ value: HttpRequest) -> RustBuffer {
+@Sendable func FfiConverterTypeHttpRequest_lower(_ value: HttpRequest) -> RustBuffer {
     return FfiConverterTypeHttpRequest.lower(value)
 }
 
@@ -2336,7 +2358,7 @@ func FfiConverterTypeHttpResponse_lift(_ buf: RustBuffer) throws -> HttpResponse
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeHttpResponse_lower(_ value: HttpResponse) -> RustBuffer {
+@Sendable func FfiConverterTypeHttpResponse_lower(_ value: HttpResponse) -> RustBuffer {
     return FfiConverterTypeHttpResponse.lower(value)
 }
 
@@ -2445,7 +2467,7 @@ func FfiConverterTypeJourney_lift(_ buf: RustBuffer) throws -> Journey {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeJourney_lower(_ value: Journey) -> RustBuffer {
+@Sendable func FfiConverterTypeJourney_lower(_ value: Journey) -> RustBuffer {
     return FfiConverterTypeJourney.lower(value)
 }
 
@@ -2591,7 +2613,7 @@ func FfiConverterTypeLeg_lift(_ buf: RustBuffer) throws -> Leg {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLeg_lower(_ value: Leg) -> RustBuffer {
+@Sendable func FfiConverterTypeLeg_lower(_ value: Leg) -> RustBuffer {
     return FfiConverterTypeLeg.lower(value)
 }
 
@@ -2774,7 +2796,7 @@ func FfiConverterTypeLegEnd_lift(_ buf: RustBuffer) throws -> LegEnd {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLegEnd_lower(_ value: LegEnd) -> RustBuffer {
+@Sendable func FfiConverterTypeLegEnd_lower(_ value: LegEnd) -> RustBuffer {
     return FfiConverterTypeLegEnd.lower(value)
 }
 
@@ -2866,7 +2888,7 @@ func FfiConverterTypeLine_lift(_ buf: RustBuffer) throws -> Line {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLine_lower(_ value: Line) -> RustBuffer {
+@Sendable func FfiConverterTypeLine_lower(_ value: Line) -> RustBuffer {
     return FfiConverterTypeLine.lower(value)
 }
 
@@ -3061,7 +3083,7 @@ func FfiConverterTypeLocation_lift(_ buf: RustBuffer) throws -> Location {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLocation_lower(_ value: Location) -> RustBuffer {
+@Sendable func FfiConverterTypeLocation_lower(_ value: Location) -> RustBuffer {
     return FfiConverterTypeLocation.lower(value)
 }
 
@@ -3159,7 +3181,7 @@ func FfiConverterTypeLocationQuery_lift(_ buf: RustBuffer) throws -> LocationQue
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLocationQuery_lower(_ value: LocationQuery) -> RustBuffer {
+@Sendable func FfiConverterTypeLocationQuery_lower(_ value: LocationQuery) -> RustBuffer {
     return FfiConverterTypeLocationQuery.lower(value)
 }
 
@@ -3251,7 +3273,7 @@ func FfiConverterTypeNearbyQuery_lift(_ buf: RustBuffer) throws -> NearbyQuery {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeNearbyQuery_lower(_ value: NearbyQuery) -> RustBuffer {
+@Sendable func FfiConverterTypeNearbyQuery_lower(_ value: NearbyQuery) -> RustBuffer {
     return FfiConverterTypeNearbyQuery.lower(value)
 }
 
@@ -3310,7 +3332,7 @@ func FfiConverterTypePolygon_lift(_ buf: RustBuffer) throws -> Polygon {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypePolygon_lower(_ value: Polygon) -> RustBuffer {
+@Sendable func FfiConverterTypePolygon_lower(_ value: Polygon) -> RustBuffer {
     return FfiConverterTypePolygon.lower(value)
 }
 
@@ -3456,7 +3478,7 @@ func FfiConverterTypeRemark_lift(_ buf: RustBuffer) throws -> Remark {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeRemark_lower(_ value: Remark) -> RustBuffer {
+@Sendable func FfiConverterTypeRemark_lower(_ value: Remark) -> RustBuffer {
     return FfiConverterTypeRemark.lower(value)
 }
 
@@ -3630,7 +3652,7 @@ func FfiConverterTypeStopover_lift(_ buf: RustBuffer) throws -> Stopover {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeStopover_lower(_ value: Stopover) -> RustBuffer {
+@Sendable func FfiConverterTypeStopover_lower(_ value: Stopover) -> RustBuffer {
     return FfiConverterTypeStopover.lower(value)
 }
 
@@ -4283,7 +4305,7 @@ func FfiConverterTypeTransitNetwork_lift(_ buf: RustBuffer) throws -> TransitNet
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeTransitNetwork_lower(_ value: TransitNetwork) -> RustBuffer {
+@Sendable func FfiConverterTypeTransitNetwork_lower(_ value: TransitNetwork) -> RustBuffer {
     return FfiConverterTypeTransitNetwork.lower(value)
 }
 
@@ -4394,7 +4416,7 @@ func FfiConverterTypeTrip_lift(_ buf: RustBuffer) throws -> Trip {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeTrip_lower(_ value: Trip) -> RustBuffer {
+@Sendable func FfiConverterTypeTrip_lower(_ value: Trip) -> RustBuffer {
     return FfiConverterTypeTrip.lower(value)
 }
 
@@ -4484,7 +4506,7 @@ func FfiConverterTypeTrips_lift(_ buf: RustBuffer) throws -> Trips {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeTrips_lower(_ value: Trips) -> RustBuffer {
+@Sendable func FfiConverterTypeTrips_lower(_ value: Trips) -> RustBuffer {
     return FfiConverterTypeTrips.lower(value)
 }
 
@@ -4600,7 +4622,7 @@ func FfiConverterTypeTripsQuery_lift(_ buf: RustBuffer) throws -> TripsQuery {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeTripsQuery_lower(_ value: TripsQuery) -> RustBuffer {
+@Sendable func FfiConverterTypeTripsQuery_lower(_ value: TripsQuery) -> RustBuffer {
     return FfiConverterTypeTripsQuery.lower(value)
 }
 
@@ -5201,7 +5223,7 @@ func FfiConverterTypeBundledNetwork_lift(_ buf: RustBuffer) throws -> BundledNet
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeBundledNetwork_lower(_ value: BundledNetwork) -> RustBuffer {
+@Sendable func FfiConverterTypeBundledNetwork_lower(_ value: BundledNetwork) -> RustBuffer {
     return FfiConverterTypeBundledNetwork.lower(value)
 }
 
@@ -5285,7 +5307,7 @@ func FfiConverterTypeCoverageTier_lift(_ buf: RustBuffer) throws -> CoverageTier
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeCoverageTier_lower(_ value: CoverageTier) -> RustBuffer {
+@Sendable func FfiConverterTypeCoverageTier_lower(_ value: CoverageTier) -> RustBuffer {
     return FfiConverterTypeCoverageTier.lower(value)
 }
 
@@ -5359,7 +5381,7 @@ func FfiConverterTypeHttpMethod_lift(_ buf: RustBuffer) throws -> HttpMethod {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeHttpMethod_lower(_ value: HttpMethod) -> RustBuffer {
+@Sendable func FfiConverterTypeHttpMethod_lower(_ value: HttpMethod) -> RustBuffer {
     return FfiConverterTypeHttpMethod.lower(value)
 }
 
@@ -5426,7 +5448,7 @@ func FfiConverterTypeIdScheme_lift(_ buf: RustBuffer) throws -> IdScheme {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeIdScheme_lower(_ value: IdScheme) -> RustBuffer {
+@Sendable func FfiConverterTypeIdScheme_lower(_ value: IdScheme) -> RustBuffer {
     return FfiConverterTypeIdScheme.lower(value)
 }
 
@@ -5520,7 +5542,7 @@ func FfiConverterTypeLegKind_lift(_ buf: RustBuffer) throws -> LegKind {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLegKind_lower(_ value: LegKind) -> RustBuffer {
+@Sendable func FfiConverterTypeLegKind_lower(_ value: LegKind) -> RustBuffer {
     return FfiConverterTypeLegKind.lower(value)
 }
 
@@ -5614,7 +5636,7 @@ func FfiConverterTypeLocationKind_lift(_ buf: RustBuffer) throws -> LocationKind
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLocationKind_lower(_ value: LocationKind) -> RustBuffer {
+@Sendable func FfiConverterTypeLocationKind_lower(_ value: LocationKind) -> RustBuffer {
     return FfiConverterTypeLocationKind.lower(value)
 }
 
@@ -5818,7 +5840,7 @@ func FfiConverterTypeMode_lift(_ buf: RustBuffer) throws -> Mode {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeMode_lower(_ value: Mode) -> RustBuffer {
+@Sendable func FfiConverterTypeMode_lower(_ value: Mode) -> RustBuffer {
     return FfiConverterTypeMode.lower(value)
 }
 
@@ -5922,7 +5944,7 @@ func FfiConverterTypeNetworkOperation_lift(_ buf: RustBuffer) throws -> NetworkO
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeNetworkOperation_lower(_ value: NetworkOperation) -> RustBuffer {
+@Sendable func FfiConverterTypeNetworkOperation_lower(_ value: NetworkOperation) -> RustBuffer {
     return FfiConverterTypeNetworkOperation.lower(value)
 }
 
@@ -6041,7 +6063,7 @@ func FfiConverterTypeNetworkProtocol_lift(_ buf: RustBuffer) throws -> NetworkPr
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeNetworkProtocol_lower(_ value: NetworkProtocol) -> RustBuffer {
+@Sendable func FfiConverterTypeNetworkProtocol_lower(_ value: NetworkProtocol) -> RustBuffer {
     return FfiConverterTypeNetworkProtocol.lower(value)
 }
 
@@ -6144,7 +6166,7 @@ func FfiConverterTypePlace_lift(_ buf: RustBuffer) throws -> Place {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypePlace_lower(_ value: Place) -> RustBuffer {
+@Sendable func FfiConverterTypePlace_lower(_ value: Place) -> RustBuffer {
     return FfiConverterTypePlace.lower(value)
 }
 
@@ -6400,7 +6422,7 @@ func FfiConverterTypePublicTransportError_lift(_ buf: RustBuffer) throws -> Publ
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypePublicTransportError_lower(_ value: PublicTransportError) -> RustBuffer {
+@Sendable func FfiConverterTypePublicTransportError_lower(_ value: PublicTransportError) -> RustBuffer {
     return FfiConverterTypePublicTransportError.lower(value)
 }
 
@@ -6475,7 +6497,7 @@ func FfiConverterTypeRemarkKind_lift(_ buf: RustBuffer) throws -> RemarkKind {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeRemarkKind_lower(_ value: RemarkKind) -> RustBuffer {
+@Sendable func FfiConverterTypeRemarkKind_lower(_ value: RemarkKind) -> RustBuffer {
     return FfiConverterTypeRemarkKind.lower(value)
 }
 
@@ -6555,7 +6577,7 @@ func FfiConverterTypeTripTime_lift(_ buf: RustBuffer) throws -> TripTime {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeTripTime_lower(_ value: TripTime) -> RustBuffer {
+@Sendable func FfiConverterTypeTripTime_lower(_ value: TripTime) -> RustBuffer {
     return FfiConverterTypeTripTime.lower(value)
 }
 
@@ -7454,7 +7476,7 @@ func FfiConverterTypeLocalTime_lift(_ value: RustBuffer) throws -> LocalTime {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeLocalTime_lower(_ value: LocalTime) -> RustBuffer {
+@Sendable func FfiConverterTypeLocalTime_lower(_ value: LocalTime) -> RustBuffer {
     return FfiConverterTypeLocalTime.lower(value)
 }
 
@@ -7494,7 +7516,7 @@ func FfiConverterTypeUtcTime_lift(_ value: RustBuffer) throws -> UtcTime {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-func FfiConverterTypeUtcTime_lower(_ value: UtcTime) -> RustBuffer {
+@Sendable func FfiConverterTypeUtcTime_lower(_ value: UtcTime) -> RustBuffer {
     return FfiConverterTypeUtcTime.lower(value)
 }
 
@@ -7522,28 +7544,28 @@ private enum InitializationResult {
 // the code inside is only computed once.
 private let initializationResult: InitializationResult = {
     // Get the bindings contract version from our ComponentInterface
-    let bindings_contract_version = 30
+    let bindings_contract_version = 33
     // Get the scaffolding contract version by calling the into the dylib
     let scaffolding_contract_version = ffi_publictransport_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_publictransport_checksum_func_network_from_json() != 55834) {
+    if (uniffi_publictransport_checksum_func_network_from_json() != 36279) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_publictransport_checksum_method_registry_covering() != 34002) {
+    if (uniffi_publictransport_checksum_method_registry_covering() != 15128) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_publictransport_checksum_method_registry_get() != 52744) {
+    if (uniffi_publictransport_checksum_method_registry_get() != 15290) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_publictransport_checksum_method_registry_networks() != 10968) {
+    if (uniffi_publictransport_checksum_method_registry_networks() != 25316) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_publictransport_checksum_constructor_registry_bundled() != 17247) {
+    if (uniffi_publictransport_checksum_constructor_registry_bundled() != 57092) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_publictransport_checksum_constructor_registry_new() != 6613) {
+    if (uniffi_publictransport_checksum_constructor_registry_new() != 57772) {
         return InitializationResult.apiChecksumMismatch
     }
 
