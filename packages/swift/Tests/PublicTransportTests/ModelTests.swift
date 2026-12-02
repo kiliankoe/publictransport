@@ -1,5 +1,6 @@
 import Foundation
 import PublicTransport
+import SwiftUI
 import Testing
 
 // The model is generated from the Rust core, which tests its values. These
@@ -52,6 +53,17 @@ private func stop(_ ifopt: String, timezone: String? = nil) -> Location {
             #expect(end.expectedTime == end.realtimeTime ?? end.scheduledTime)
         }
     }
+}
+
+@Test func rideHasItsLineAndTheColorsOfSwiftUI() throws {
+    let trips = try TransitNetwork.bundled(.transitous).parseTrips(
+        query: anyTrips, response: answer("motis/transitous-plan.json")
+    ).trips
+    let line = try #require(trips.first?.legs.compactMap(\.line).first)
+    let color = try #require(line.color)
+
+    #expect(color.hex == "#e5005a")
+    #expect(Color(color) == Color(.sRGB, red: 229 / 255, green: 0, blue: 90 / 255))
 }
 
 @Test func remarksCrossTheBoundary() throws {

@@ -12,6 +12,7 @@ import {
   distanceMeters,
   durationSeconds,
   expectedTime,
+  hex,
   type Location,
   localExpectedTime,
   localScheduledTime,
@@ -187,6 +188,10 @@ test("registry finds networks by ID and by position", () => {
   assert.deepEqual(covering[0], { network: bundledNetwork("vrr-efa"), tier: "realtime" });
   assert.equal(tierAt(covering[0]?.network.coverage ?? {}, duesseldorf), "realtime");
   assert.deepEqual(new Registry([vvo]).networks(), [vvo]);
+});
+
+test("color is written as CSS does", () => {
+  assert.equal(hex({ red: 0xe5, green: 0, blue: 0x5a }), "#e5005a");
 });
 
 test("distance between positions crosses the boundary", () => {

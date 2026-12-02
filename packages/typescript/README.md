@@ -74,7 +74,7 @@ if (found.later) {
 
 Some vehicles go on under another line while the travelers stay seated. The leg of the second line has `sameVehicle` set, and such a ride is not counted as a change.
 
-A leg has a `path`, the positions to draw it on a map with, and the line of a ride or a departure has a `color` and a `textColor` for its name. A server that sends none leaves the path empty and the colors unset: EFA, TRIAS and OJP have no colors, and some HAFAS servers have one color for all lines of a kind.
+A leg has a `path`, the positions to draw it on a map with, and the line of a ride or a departure has a `color` and a `textColor` for its name. A server that sends none leaves the path empty and the colors unset: EFA, TRIAS and OJP have no colors, and some HAFAS servers have one color for all lines of a kind. `hex(color)` gives the color as CSS writes it, e.g. `#e5005a`.
 
 An end of a trip is a `Location`, the ID of a stop as a string or a coordinate. `departAt` and `arriveBy` ask for another time than now.
 
@@ -127,7 +127,7 @@ platform(departure); // the real-time platform, otherwise the scheduled one
 localScheduledTime(departure); // "2026-11-19T14:08:00+01:00", on the clocks at the stop
 ```
 
-The others are `localExpectedTime`, `localTime(location, time)`, `departure(trip)`, `arrival(trip)`, `stationIds(location)`, `sameStation(location, other)`, `stopId(network, location)`, `place(network, location)`, `tierAt(coverage, position)` and `distanceMeters(from, to)`.
+The others are `localExpectedTime`, `localTime(location, time)`, `departure(trip)`, `arrival(trip)`, `stationIds(location)`, `sameStation(location, other)`, `stopId(network, location)`, `place(network, location)`, `tierAt(coverage, position)`, `hex(color)` and `distanceMeters(from, to)`.
 
 Times are `Date` values. The local times are text in ISO 8601 format, because JavaScript has no type for a time with an offset. To print a time, `Intl` does it from the `Date` and the time zone of the stop:
 

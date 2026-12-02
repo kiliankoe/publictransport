@@ -70,11 +70,9 @@ fn rides(trips: &Trips) -> Vec<&Leg> {
 /// Name, color and text color of the line of every ride.
 fn badges(trips: &Trips) -> Vec<(&str, Option<Rgb>, Option<Rgb>)> {
     let legs = trips.trips.iter().flat_map(|trip| &trip.legs);
-    legs.filter_map(|leg| match &leg.kind {
-        LegKind::Transit { line, .. } => Some((line.name.as_str(), line.color, line.text_color)),
-        _ => None,
-    })
-    .collect()
+    legs.filter_map(Leg::line)
+        .map(|line| (line.name.as_str(), line.color, line.text_color))
+        .collect()
 }
 
 fn text(request: &HttpRequest) -> &str {
@@ -263,6 +261,11 @@ fn motis_lines_have_the_route_colors_in_trips_and_departures() {
         assert!(!found.is_empty(), "no departure of line {name}");
         assert!(found.iter().all(|found| *found == colors), "{found:?}");
     }
+}
+
+#[test]
+fn color_is_written_as_css_does() {
+    assert_eq!(rgb(0xe5, 0x00, 0x5a).hex(), "#e5005a");
 }
 
 /// The three rides are S-Bahn lines, whose shared icon is white on green.

@@ -36,6 +36,7 @@ export {
   distanceMeters,
   durationSeconds,
   expectedTime,
+  hex,
   localExpectedTime,
   localScheduledTime,
   localTime,

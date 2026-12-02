@@ -14,7 +14,7 @@
 use publictransport::{
     Arrival, BundledNetwork, Coordinate, Coverage, CoverageTier, CoveringNetwork, Departure,
     DeparturesQuery, Error, GlobalId, HttpRequest, HttpResponse, Journey, LegEnd, LocalTime,
-    Location, LocationQuery, NearbyQuery, Network, Place, Stopover, Timestamp, Trip, Trips,
+    Location, LocationQuery, NearbyQuery, Network, Place, Rgb, Stopover, Timestamp, Trip, Trips,
     TripsQuery,
 };
 use serde::{Serialize, de::DeserializeOwned};
@@ -401,6 +401,12 @@ fn trip_with_legs(trip: &Ts<Trip>) -> Result<Trip, JsValue> {
         return Err(js_sys::TypeError::new("the trip is not valid: it has no legs").into());
     }
     Ok(trip)
+}
+
+/// The color as CSS writes it, e.g. `#e5005a`.
+#[wasm_bindgen]
+pub fn hex(color: &Ts<Rgb>) -> Result<String, JsValue> {
+    Ok(read("color", color)?.hex())
 }
 
 /// How often the traveler changes vehicles: the number of rides minus one,

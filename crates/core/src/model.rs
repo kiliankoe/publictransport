@@ -961,6 +961,16 @@ impl Rgb {
     }
 }
 
+#[cfg_attr(feature = "uniffi", uniffi::export)]
+impl Rgb {
+    /// The color as CSS writes it, e.g. `#e5005a`.
+    #[must_use]
+    pub fn hex(&self) -> String {
+        let Self { red, green, blue } = self;
+        format!("#{red:02x}{green:02x}{blue:02x}")
+    }
+}
+
 /// The kind of vehicle that serves a [`Line`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -1661,6 +1671,17 @@ pub struct Leg {
         serde(skip_serializing_if = "Option::is_none")
     )]
     pub journey_id: Option<String>,
+}
+
+impl Leg {
+    /// The line of the ride. `None` for a leg that is no ride.
+    #[must_use]
+    pub fn line(&self) -> Option<&Line> {
+        match &self.kind {
+            LegKind::Transit { line, .. } => Some(line),
+            LegKind::Walk | LegKind::Other => None,
+        }
+    }
 }
 
 /// How a [`Leg`] is traveled.

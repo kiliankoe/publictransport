@@ -4,8 +4,8 @@
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    Arrival, BundledNetwork, Departure, Error, GlobalId, LegEnd, LocalTime, Location, Network,
-    Stopover, Timestamp, Trip,
+    Arrival, BundledNetwork, Departure, Error, GlobalId, Leg, LegEnd, Line, LocalTime, Location,
+    Network, Stopover, Timestamp, Trip,
 };
 
 /// The name of [`Timestamp`] in the bindings. The Python generator of `UniFFI` uses
@@ -102,6 +102,15 @@ impl Location {
     #[uniffi::method(name = "local_time")]
     fn ffi_local_time(&self, time: UtcTime) -> Option<LocalTime> {
         self.local_time(time)
+    }
+}
+
+#[uniffi::export]
+impl Leg {
+    /// The line of the ride. `None` for a leg that is no ride.
+    #[uniffi::method(name = "line")]
+    fn ffi_line(&self) -> Option<Line> {
+        self.line().cloned()
     }
 }
 

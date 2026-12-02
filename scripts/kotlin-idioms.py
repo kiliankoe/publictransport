@@ -30,6 +30,8 @@ PROPERTIES = {
     "transfers": 1,
     "stationIds": 1,
     "id": 1,
+    "line": 1,
+    "hex": 1,
 }
 # Methods without arguments that stay methods: they read the entries of
 # networks, which is work. With the number of places that declare one.

@@ -6,6 +6,9 @@ import Foundation
 #if canImport(CoreLocation)
     import CoreLocation
 #endif
+#if canImport(SwiftUI)
+    import SwiftUI
+#endif
 
 /// Anything that names a place in a query: a ``Location`` from a search, a
 /// departure or a trip, a ``Coordinate``, a ``Place``, or a `String` with
@@ -30,6 +33,17 @@ extension Coordinate: PlaceConvertible {
 extension String: PlaceConvertible {
     public var place: Place { .id(self) }
 }
+
+#if canImport(SwiftUI)
+    extension Color {
+        /// The color of a line as one of SwiftUI.
+        public init(_ color: Rgb) {
+            self.init(
+                .sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255,
+                blue: Double(color.blue) / 255)
+        }
+    }
+#endif
 
 #if canImport(CoreLocation)
     extension CLLocationCoordinate2D: PlaceConvertible {
