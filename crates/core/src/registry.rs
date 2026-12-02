@@ -687,6 +687,7 @@ fn corrected(mut network: Network) -> Network {
         "mobiliteit-lu-hafas" => Some("https://cdt.hafas.de/gate"),
         // The entry names the data portal of the province.
         "sta-efa" => Some("https://efa.sta.bz.it/apb/"),
+        "vbb-hafas" => Some("https://vbb.hafas.cloud/gate"),
         "ooevv-hafas" => Some("https://app.verkehrsauskunft.at/hamm/gate"),
         "salzburg-hafas" => Some("https://verkehrsauskunft.salzburg.gv.at/hamm/gate"),
         "stv-hafas" => Some("https://verkehrsauskunft.verbundlinie.at/hamm/gate"),
