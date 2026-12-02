@@ -1,7 +1,10 @@
 import Foundation
 import PublicTransport
-import SwiftUI
 import Testing
+
+#if canImport(SwiftUI)
+    import SwiftUI
+#endif
 
 // The model is generated from the Rust core, which tests its values. These
 // tests cover what the Swift side adds: names, descriptions, conveniences and
@@ -63,7 +66,9 @@ private func stop(_ ifopt: String, timezone: String? = nil) -> Location {
     let color = try #require(line.color)
 
     #expect(color.hex == "#e5005a")
-    #expect(Color(color) == Color(.sRGB, red: 229 / 255, green: 0, blue: 90 / 255))
+    #if canImport(SwiftUI)
+        #expect(Color(color) == Color(.sRGB, red: 229 / 255, green: 0, blue: 90 / 255))
+    #endif
 }
 
 @Test func remarksCrossTheBoundary() throws {
