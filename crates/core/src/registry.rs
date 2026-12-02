@@ -1,7 +1,7 @@
 //! Networks as data: entries in the format of the `transport-apis`
 //! repository, and the set that ships with the crate.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::OnceLock};
 
 use serde::Deserialize;
 
@@ -641,13 +641,23 @@ bundled! {
     Transitous => "transitous", "../data/transport-apis/data/un/transitous.json";
 }
 
+/// The bundled networks that were asked for, each read once: an entry with
+/// a large coverage polygon takes about a millisecond to parse.
+static READ: [OnceLock<Network>; BundledNetwork::ALL.len()] =
+    [const { OnceLock::new() }; BundledNetwork::ALL.len()];
+
 impl BundledNetwork {
     /// The network, as [`Registry::bundled`] has or would have it.
     pub(crate) fn network(self) -> Network {
-        #[expect(clippy::expect_used, reason = "the entries are part of the crate")]
-        let network =
-            Network::from_json(self.id(), self.entry()).expect("a bundled entry can be read");
-        corrected(network)
+        let read = || {
+            #[expect(clippy::expect_used, reason = "the entries are part of the crate")]
+            let network =
+                Network::from_json(self.id(), self.entry()).expect("a bundled entry can be read");
+            corrected(network)
+        };
+        // A network's discriminant is its place among the variants.
+        READ.get(self as usize)
+            .map_or_else(read, |network| network.get_or_init(read).clone())
     }
 }
 
