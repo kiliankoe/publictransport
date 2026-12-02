@@ -403,6 +403,8 @@ pub(crate) fn trips_request(network: &Network, query: &TripsQuery) -> Result<Htt
         ("numF", query.limit.map(|limit| json!(limit))),
         ("getPasslist", Some(json!(true))),
         ("getPolyline", Some(json!(true))),
+        // Fares are not read, and can be most of an answer.
+        ("getTariff", Some(json!(false))),
         ("ctxScr", query.page.as_ref().map(|page| json!(page))),
     ]);
     request(network, "TripSearch", &arguments)

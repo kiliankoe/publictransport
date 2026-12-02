@@ -301,6 +301,7 @@ proptest! {
             "arrLocL": [to],
             "outFrwd": true,
             "getPasslist": true,
+            "getTariff": false,
             "getPolyline": true
         });
         if let Some(limit) = limit {
