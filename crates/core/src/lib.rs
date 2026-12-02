@@ -71,6 +71,7 @@ mod model;
 mod motis;
 mod network;
 mod otp;
+mod polyline;
 mod registry;
 mod time;
 mod trias;
@@ -83,7 +84,7 @@ pub use http::{Header, HttpRequest, HttpResponse, Method};
 pub use model::{
     Arrival, Coordinate, Departure, DeparturesQuery, GlobalId, IdScheme, Journey, Leg, LegEnd,
     LegKind, Line, LocalTime, Location, LocationKind, LocationQuery, Mode, NearbyQuery, Place,
-    Remark, RemarkKind, Stopover, Timestamp, Trip, TripTime, Trips, TripsQuery,
+    Remark, RemarkKind, Rgb, Stopover, Timestamp, Trip, TripTime, Trips, TripsQuery,
 };
 pub use network::{Network, Protocol};
 pub use registry::{

@@ -107,7 +107,7 @@ hafas hafas/vbb-nearby.json $vbb LocGeoPos '{"ring":{"cCrd":{"x":13413215,"y":52
 hafas hafas/vbb-departures.json $vbb StationBoard '{"type":"DEP","stbLoc":{"lid":"A=1@L=900100003@"},"maxJny":10}'
 hafas hafas/vbb-arrivals.json $vbb StationBoard '{"type":"ARR","stbLoc":{"lid":"A=1@L=900100003@"},"maxJny":10}'
 hafas hafas/vbb-departures-unknown-stop.json $vbb StationBoard '{"type":"DEP","stbLoc":{"lid":"A=1@L=999999999@"},"maxJny":10}'
-hafas hafas/vbb-trip.json $vbb TripSearch '{"depLocL":[{"lid":"A=1@L=900100003@"}],"arrLocL":[{"lid":"A=1@L=900023201@"}],"outFrwd":true,"numF":3,"getPasslist":true}'
+hafas hafas/vbb-trip.json $vbb TripSearch '{"depLocL":[{"lid":"A=1@L=900100003@"}],"arrLocL":[{"lid":"A=1@L=900023201@"}],"outFrwd":true,"numF":3,"getPasslist":true,"getPolyline":true}'
 
 # Oslo S to Oslo lufthavn on Entur: the stop search on its geocoder, the
 # rest on its OpenTripPlanner server (Transmodel API). The queries are those
@@ -169,3 +169,11 @@ otp otp/entur-journey.json "query(\$id:String!,\$date:Date){serviceJourney(id:\$
   "$(jq -c '.data.stopPlace.estimatedCalls[0] | {id: .serviceJourney.id, date: .date}' otp/entur-journey-departure.json)"
 # A trip whose legs name their runs, which the older file lacks.
 otp otp/entur-journey-trip.json $trips '{"from":{"place":"NSR:StopPlace:59872"},"to":{"place":"NSR:StopPlace:58211"},"limit":1}'
+
+# Trips with the path of each leg, which TRIAS, OJP and OpenTripPlanner only
+# send on request, and for OpenTripPlanner with the colors of the lines. One
+# trip each on TRIAS and OJP: the positions make the answers large.
+post trias/vvo-trip-path.xml $vvo_trias "$(trias "<TripRequest><Origin><LocationRef><StopPointRef>de:14612:28</StopPointRef><LocationName><Text>de:14612:28</Text></LocationName></LocationRef></Origin><Destination><LocationRef><StopPointRef>de:14612:13</StopPointRef><LocationName><Text>de:14612:13</Text></LocationName></LocationRef></Destination><Params><NumberOfResultsBefore>0</NumberOfResultsBefore><NumberOfResultsAfter>1</NumberOfResultsAfter><IncludeTrackSections>true</IncludeTrackSections><IncludeLegProjection>true</IncludeLegProjection><IncludeIntermediateStops>true</IncludeIntermediateStops></Params></TripRequest>")"
+post ojp/vrr-trip-path.xml $vrr_ojp "$(ojp "<ojp:OJPTripRequest><ojp:Origin><ojp:PlaceRef><ojp:StopPlaceRef>de:05111:18235</ojp:StopPlaceRef><ojp:LocationName><ojp:Text>de:05111:18235</ojp:Text></ojp:LocationName></ojp:PlaceRef></ojp:Origin><ojp:Destination><ojp:PlaceRef><ojp:StopPlaceRef>de:05113:9289</ojp:StopPlaceRef><ojp:LocationName><ojp:Text>de:05113:9289</ojp:Text></ojp:LocationName></ojp:PlaceRef></ojp:Destination><ojp:Params><ojp:NumberOfResultsBefore>0</ojp:NumberOfResultsBefore><ojp:NumberOfResultsAfter>1</ojp:NumberOfResultsAfter><ojp:IncludeTrackSections>true</ojp:IncludeTrackSections><ojp:IncludeLegProjection>true</ojp:IncludeLegProjection><ojp:IncludeIntermediateStops>true</ojp:IncludeIntermediateStops></ojp:Params></ojp:OJPTripRequest>")"
+trips_path=${trips/'authority{name}'/'authority{name} presentation{colour textColour}'}
+otp otp/entur-trip-path.json ${trips_path/'line{...line} situations'/'line{...line} pointsOnLink{points} situations'} '{"from":{"place":"NSR:StopPlace:59872"},"to":{"place":"NSR:StopPlace:58211"},"limit":3}'

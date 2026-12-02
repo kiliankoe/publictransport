@@ -913,6 +913,52 @@ pub struct Line {
         serde(skip_serializing_if = "Option::is_none")
     )]
     pub operator: Option<String>,
+    /// The color the server shows the line in, as the background of its
+    /// name. `None` if the server names none: EFA, TRIAS and OJP never do.
+    /// Some HAFAS servers have one color for all lines of a kind.
+    #[cfg_attr(
+        feature = "unstable-wasm",
+        serde(skip_serializing_if = "Option::is_none")
+    )]
+    pub color: Option<Rgb>,
+    /// The color of the line's name on [`Line::color`]. A server can name
+    /// one of the two without the other.
+    #[cfg_attr(
+        feature = "unstable-wasm",
+        serde(skip_serializing_if = "Option::is_none")
+    )]
+    pub text_color: Option<Rgb>,
+}
+
+/// A color in sRGB.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[cfg_attr(feature = "uniffi", uniffi::export(Debug))]
+#[cfg_attr(
+    feature = "unstable-wasm",
+    derive(serde::Serialize, serde::Deserialize, tsify::Tsify),
+    serde(rename_all = "camelCase")
+)]
+pub struct Rgb {
+    /// Red, from 0 to 255.
+    pub red: u8,
+    /// Green, from 0 to 255.
+    pub green: u8,
+    /// Blue, from 0 to 255.
+    pub blue: u8,
+}
+
+impl Rgb {
+    /// The color that six hexadecimal digits name, such as `e5005a`. `None`
+    /// for any other text.
+    pub(crate) fn from_hex(digits: &str) -> Option<Self> {
+        // The parser of numbers would take a sign as well.
+        if digits.len() != 6 || !digits.bytes().all(|digit| digit.is_ascii_hexdigit()) {
+            return None;
+        }
+        let [_, red, green, blue] = u32::from_str_radix(digits, 16).ok()?.to_be_bytes();
+        Some(Self { red, green, blue })
+    }
 }
 
 /// The kind of vehicle that serves a [`Line`].
@@ -1598,6 +1644,13 @@ pub struct Leg {
         serde(default, deserialize_with = "crate::wasm::or_default")
     )]
     pub remarks: Vec<Remark>,
+    /// The way the leg takes, as a line of positions from its start to its
+    /// end, to draw on a map. Empty if the server sends none.
+    #[cfg_attr(
+        feature = "unstable-wasm",
+        serde(default, deserialize_with = "crate::wasm::or_default")
+    )]
+    pub path: Vec<Coordinate>,
     /// Names the run of the vehicle for
     /// [`Network::journey_request`](crate::Network::journey_request).
     /// `None` for a walk, and if the server does not name the run. The

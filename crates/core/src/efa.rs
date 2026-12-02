@@ -255,6 +255,7 @@ fn walk_between(previous: &Leg, next: &Leg, seconds: i64) -> Option<Leg> {
         cancelled: false,
         remarks: Vec::new(),
         journey_id: None,
+        path: Vec::new(),
     })
 }
 
@@ -442,6 +443,9 @@ struct WireLeg {
     is_realtime_controlled: bool,
     #[serde(default)]
     foot_path_info: Vec<FootPath>,
+    /// The path, each position as latitude and longitude.
+    #[serde(default, deserialize_with = "lenient_list")]
+    coords: Vec<[f64; 2]>,
     /// Messages of the incident system.
     #[serde(default, deserialize_with = "lenient_list")]
     infos: Vec<Info>,
@@ -800,6 +804,8 @@ impl Transportation {
             ),
             product: self.product.and_then(|product| non_empty(product.name)),
             operator: self.operator.and_then(|operator| non_empty(operator.name)),
+            color: None,
+            text_color: None,
         };
         let direction = self
             .destination
@@ -910,6 +916,14 @@ impl WireLeg {
             cancelled: is_cancelled(self.is_cancelled, &self.realtime_status),
             remarks: remarks(network, self.infos, self.hints),
             journey_id,
+            path: self
+                .coords
+                .into_iter()
+                .map(|[latitude, longitude]| Coordinate {
+                    latitude,
+                    longitude,
+                })
+                .collect(),
         })
     }
 }

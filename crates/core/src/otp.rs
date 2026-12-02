@@ -8,9 +8,10 @@ use serde_json::{Value, json};
 use crate::{
     Coordinate, Departure, DeparturesQuery, Error, Header, HttpRequest, HttpResponse, Journey, Leg,
     LegEnd, LegKind, Line, Location, LocationKind, LocationQuery, Method, Mode, NearbyQuery,
-    Network, Place, Remark, Stopover, Timestamp, Trip, TripTime, Trips, TripsQuery,
-    http::{lenient_list, lenient_text},
+    Network, Place, Remark, Rgb, Stopover, Timestamp, Trip, TripTime, Trips, TripsQuery,
+    http::{lenient, lenient_list, lenient_text},
     model::{Board, Target, journey_id, journey_parts, plain_text},
+    polyline,
     time::WireTime,
 };
 
@@ -19,8 +20,8 @@ use crate::{
 // with an error and no data.
 const QUAY: &str =
     "fragment quay on Quay{id name publicCode latitude longitude timeZone stopPlace{name}}";
-const LINE: &str =
-    "fragment line on Line{publicCode name transportMode transportSubmode authority{name}}";
+const LINE: &str = "fragment line on Line{publicCode name transportMode transportSubmode authority{name} \
+    presentation{colour textColour}}";
 // `date` and the ID of the service journey name the run of the vehicle.
 const CALL: &str = "fragment call on EstimatedCall{date aimedArrivalTime expectedArrivalTime \
     aimedDepartureTime expectedDepartureTime realtime cancellation \
@@ -43,6 +44,7 @@ const TRIPS: &str = "query($from:Location!,$to:Location!,$time:DateTime,$arriveB
     numTripPatterns:$limit,pageCursor:$page){previousPageCursor nextPageCursor routingErrors{code} \
     tripPatterns{legs{mode aimedStartTime expectedStartTime aimedEndTime expectedEndTime \
     realtime interchangeFrom{staySeated} fromPlace{...place} toPlace{...place} line{...line} \
+    pointsOnLink{points} \
     situations{...situation} fromEstimatedCall{...call notices{text}} \
     toEstimatedCall{...call} \
     intermediateEstimatedCalls{...call}}}}} \
@@ -735,6 +737,18 @@ struct WireLine {
     transport_mode: Option<String>,
     transport_submode: Option<String>,
     authority: Option<Authority>,
+    #[serde(default, deserialize_with = "lenient")]
+    presentation: Option<Presentation>,
+}
+
+/// How to show a line, each color as six hexadecimal digits.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Presentation {
+    #[serde(default, deserialize_with = "lenient")]
+    colour: Option<String>,
+    #[serde(default, deserialize_with = "lenient")]
+    text_colour: Option<String>,
 }
 
 impl WireLine {
@@ -742,6 +756,9 @@ impl WireLine {
         let submode = self
             .transport_submode
             .filter(|submode| submode != "unknown");
+        let (color, text_color) = self.presentation.map_or((None, None), |presentation| {
+            (presentation.colour, presentation.text_colour)
+        });
         Line {
             name: self.public_code.or(self.name).unwrap_or_default(),
             mode: match (self.transport_mode.as_deref(), submode.as_deref()) {
@@ -765,6 +782,8 @@ impl WireLine {
             },
             product: submode,
             operator: self.authority.and_then(|authority| authority.name),
+            color: color.as_deref().and_then(Rgb::from_hex),
+            text_color: text_color.as_deref().and_then(Rgb::from_hex),
         }
     }
 }
@@ -810,12 +829,21 @@ struct WireLeg {
     from_place: WirePlace,
     to_place: WirePlace,
     line: Option<WireLine>,
+    #[serde(default, deserialize_with = "lenient")]
+    points_on_link: Option<PointsOnLink>,
     from_estimated_call: Option<Call>,
     #[serde(default, deserialize_with = "lenient_list")]
     situations: Vec<Situation>,
     to_estimated_call: Option<Call>,
     #[serde(default)]
     intermediate_estimated_calls: Vec<Call>,
+}
+
+/// The path of a leg as an encoded polyline with five digits after the
+/// decimal point.
+#[derive(Deserialize)]
+struct PointsOnLink {
+    points: String,
 }
 
 /// How the traveler gets from the ride before to this one.
@@ -884,6 +912,9 @@ impl WireLeg {
                 .collect::<Result<_, _>>()?,
             remarks,
             journey_id,
+            path: self
+                .points_on_link
+                .map_or_else(Vec::new, |link| polyline::decode(&link.points, 5)),
         })
     }
 }

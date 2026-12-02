@@ -74,6 +74,8 @@ if (found.later) {
 
 Some vehicles go on under another line while the travelers stay seated. The leg of the second line has `sameVehicle` set, and such a ride is not counted as a change.
 
+A leg has a `path`, the positions to draw it on a map with, and the line of a ride or a departure has a `color` and a `textColor` for its name. A server that sends none leaves the path empty and the colors unset: EFA, TRIAS and OJP have no colors, and some HAFAS servers have one color for all lines of a kind.
+
 An end of a trip is a `Location`, the ID of a stop as a string or a coordinate. `departAt` and `arriveBy` ask for another time than now.
 
 ```ts

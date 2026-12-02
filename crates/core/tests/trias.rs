@@ -641,6 +641,8 @@ fn trips_request_puts_the_time_at_the_end_it_binds_and_names_stops_and_positions
                      <Destination>{position}{destination_time}</Destination>
                      <Params>
                         {limit}
+                        <IncludeTrackSections>true</IncludeTrackSections>
+                        <IncludeLegProjection>true</IncludeLegProjection>
                         <IncludeIntermediateStops>true</IncludeIntermediateStops>
                      </Params>"
                 ),

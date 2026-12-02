@@ -71,7 +71,8 @@ fn call(request: &HttpRequest) -> Value {
         .unwrap_or_default()
 }
 
-/// A time on a day of November 2026 in Berlin, where UTC+1 applies.
+/// A time on a day of November 2026 in Berlin, where UTC+1 applies. Days
+/// count on into December: 32 is December 2.
 fn berlin(day: i64, hour: i64, minute: i64, second: i64) -> Timestamp {
     Timestamp {
         unix_seconds: 1_794_787_200 + (day - 16) * 86400 + hour * 3600 + minute * 60 + second
@@ -299,7 +300,8 @@ proptest! {
             "depLocL": [from],
             "arrLocL": [to],
             "outFrwd": true,
-            "getPasslist": true
+            "getPasslist": true,
+            "getPolyline": true
         });
         if let Some(limit) = limit {
             req["numF"] = json!(limit);
@@ -970,18 +972,18 @@ fn ride_whose_line_changes_on_the_way_becomes_a_leg_per_line() {
         ends(nine),
         (
             "10983".into(),
-            berlin(26, 22, 9, 0),
+            berlin(32, 22, 9, 0),
             "301300702".into(),
-            berlin(26, 22, 17, 0)
+            berlin(32, 22, 17, 0)
         )
     );
     assert_eq!(
         ends(ten),
         (
             "301300702".into(),
-            berlin(26, 22, 17, 0),
+            berlin(32, 22, 17, 0),
             "11338".into(),
-            berlin(26, 22, 25, 0)
+            berlin(32, 22, 25, 0)
         )
     );
     assert_eq!(passed(nine), ["11342", "11343", "22934", "11563", "13247"]);

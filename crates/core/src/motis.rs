@@ -4,10 +4,11 @@ use serde::Deserialize;
 
 use crate::{
     Coordinate, Departure, DeparturesQuery, Error, GlobalId, HttpRequest, HttpResponse, Journey,
-    Leg, LegKind, Line, Location, LocationKind, LocationQuery, Mode, NearbyQuery, Network,
+    Leg, LegKind, Line, Location, LocationKind, LocationQuery, Mode, NearbyQuery, Network, Rgb,
     Stopover, Trip, TripTime, Trips, TripsQuery,
-    http::lenient_text,
+    http::{lenient, lenient_text},
     model::{Board, Target},
+    polyline,
     time::WireTime,
 };
 
@@ -330,6 +331,11 @@ struct Vehicle {
     agency_name: Option<String>,
     display_name: Option<String>,
     route_short_name: Option<String>,
+    /// Six hexadecimal digits, as in GTFS.
+    #[serde(default, deserialize_with = "lenient")]
+    route_color: Option<String>,
+    #[serde(default, deserialize_with = "lenient")]
+    route_text_color: Option<String>,
     #[serde(default)]
     cancelled: bool,
     /// Names the run for `v6/trip`.
@@ -368,6 +374,17 @@ struct WireLeg {
     /// The calls between the two ends.
     #[serde(default)]
     intermediate_stops: Vec<WirePlace>,
+    #[serde(default, deserialize_with = "lenient")]
+    leg_geometry: Option<Geometry>,
+}
+
+/// A path as an encoded polyline.
+#[derive(Deserialize)]
+struct Geometry {
+    points: String,
+    /// The digits after the decimal point, which differ between versions of
+    /// the API.
+    precision: u8,
 }
 
 /// A place, with the times of the call there where it is part of a ride.
@@ -438,6 +455,8 @@ impl Vehicle {
             mode,
             product: None,
             operator: non_empty(self.agency_name),
+            color: self.route_color.as_deref().and_then(Rgb::from_hex),
+            text_color: self.route_text_color.as_deref().and_then(Rgb::from_hex),
         };
         (line, non_empty(self.headsign))
     }
@@ -518,6 +537,9 @@ impl WireLeg {
             },
             remarks: Vec::new(),
             journey_id,
+            path: wire.leg_geometry.map_or_else(Vec::new, |geometry| {
+                polyline::decode(&geometry.points, geometry.precision)
+            }),
         })
     }
 }

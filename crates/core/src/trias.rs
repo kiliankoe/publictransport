@@ -364,7 +364,10 @@ pub(crate) fn trips_request(network: &Network, query: &TripsQuery) -> Result<Htt
     });
     let parameters = dialect.element(
         "Params",
-        &(count + &dialect.element("IncludeIntermediateStops", "true")),
+        &(count
+            + &dialect.element("IncludeTrackSections", "true")
+            + &dialect.element("IncludeLegProjection", "true")
+            + &dialect.element("IncludeIntermediateStops", "true")),
     );
     let request = dialect.request("TripRequest", &(origin + &destination + &parameters));
     dialect.post(network, &request)
@@ -1237,6 +1240,8 @@ impl Service {
             }),
             product: mode.and_then(|mode| text(mode.name)),
             operator,
+            color: None,
+            text_color: None,
         };
         (line, text(self.destination_text), self.cancelled)
     }
@@ -1314,7 +1319,60 @@ struct TimedLeg {
     intermediates: Vec<Call>,
     leg_alight: Call,
     service: Service,
+    leg_track: Option<LegTrack>,
     extension: Option<Extension>,
+}
+
+/// The path of a leg, in pieces.
+#[derive(Deserialize)]
+struct LegTrack {
+    #[serde(default, rename = "TrackSection")]
+    sections: Vec<TrackSection>,
+}
+
+/// TRIAS names the positions of a piece `Projection`, OJP `LinkProjection`.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct TrackSection {
+    projection: Option<Projection>,
+    link_projection: Option<Projection>,
+}
+
+#[derive(Deserialize)]
+struct Projection {
+    #[serde(default, rename = "Position")]
+    positions: Vec<TrackPosition>,
+}
+
+/// A position of a path. Read as text, so that one that is no number
+/// costs only itself and not the answer.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct TrackPosition {
+    longitude: Option<String>,
+    latitude: Option<String>,
+}
+
+impl LegTrack {
+    fn into_path(self) -> Vec<Coordinate> {
+        let degrees = |text: Option<String>| text?.trim().parse().ok();
+        let sections = self.sections.into_iter();
+        sections
+            .flat_map(|section| {
+                section
+                    .projection
+                    .into_iter()
+                    .chain(section.link_projection)
+            })
+            .flat_map(|projection| projection.positions)
+            .filter_map(|position| {
+                Some(Coordinate {
+                    latitude: degrees(position.latitude)?,
+                    longitude: degrees(position.longitude)?,
+                })
+            })
+            .collect()
+    }
 }
 
 /// A part of a trip without a public transport vehicle. The mode is in one
@@ -1328,6 +1386,7 @@ struct IndividualLeg {
     service: Option<IndividualService>,
     leg_start: Call,
     leg_end: Call,
+    leg_track: Option<LegTrack>,
     time_window_start: Option<WireTime>,
     time_window_end: Option<WireTime>,
 }
@@ -1376,6 +1435,7 @@ impl TripLeg {
                 cancelled,
                 remarks,
                 journey_id,
+                path: ride.leg_track.map_or_else(Vec::new, LegTrack::into_path),
             }));
         }
         let Some(leg) = self.interchange.or(self.continuous) else {
@@ -1411,6 +1471,7 @@ impl TripLeg {
             cancelled: false,
             remarks: Vec::new(),
             journey_id: None,
+            path: leg.leg_track.map_or_else(Vec::new, LegTrack::into_path),
         }))
     }
 }

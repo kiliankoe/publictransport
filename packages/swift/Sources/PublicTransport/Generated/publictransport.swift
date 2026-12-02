@@ -488,6 +488,22 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
+    typealias FfiType = UInt8
+    typealias SwiftType = UInt8
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
     typealias FfiType = UInt16
     typealias SwiftType = UInt16
@@ -2510,6 +2526,11 @@ public struct Leg: Equatable, Hashable, Codable {
      */
     public var remarks: [Remark]
     /**
+     * The way the leg takes, as a line of positions from its start to its
+     * end, to draw on a map. Empty if the server sends none.
+     */
+    public var path: [Coordinate]
+    /**
      * Names the run of the vehicle for
      * ``TransitNetwork/journeyRequest``.
      * `nil` for a walk, and if the server does not name the run. The
@@ -2548,6 +2569,10 @@ public struct Leg: Equatable, Hashable, Codable {
          * says nothing.
          */remarks: [Remark], 
         /**
+         * The way the leg takes, as a line of positions from its start to its
+         * end, to draw on a map. Empty if the server sends none.
+         */path: [Coordinate], 
+        /**
          * Names the run of the vehicle for
          * ``TransitNetwork/journeyRequest``.
          * `nil` for a walk, and if the server does not name the run. The
@@ -2561,6 +2586,7 @@ public struct Leg: Equatable, Hashable, Codable {
         self.cancelled = cancelled
         self.sameVehicle = sameVehicle
         self.remarks = remarks
+        self.path = path
         self.journeyId = journeyId
     }
 
@@ -2586,6 +2612,7 @@ struct FfiConverterTypeLeg: FfiConverterRustBuffer {
                 cancelled: FfiConverterBool.read(from: &buf), 
                 sameVehicle: FfiConverterBool.read(from: &buf), 
                 remarks: FfiConverterSequenceTypeRemark.read(from: &buf), 
+                path: FfiConverterSequenceTypeCoordinate.read(from: &buf), 
                 journeyId: FfiConverterOptionString.read(from: &buf)
         )
     }
@@ -2598,6 +2625,7 @@ struct FfiConverterTypeLeg: FfiConverterRustBuffer {
         FfiConverterBool.write(value.cancelled, into: &buf)
         FfiConverterBool.write(value.sameVehicle, into: &buf)
         FfiConverterSequenceTypeRemark.write(value.remarks, into: &buf)
+        FfiConverterSequenceTypeCoordinate.write(value.path, into: &buf)
         FfiConverterOptionString.write(value.journeyId, into: &buf)
     }
 }
@@ -2823,6 +2851,17 @@ public struct Line: Equatable, Hashable, Codable {
      * The name of the company that runs the line.
      */
     public var `operator`: String?
+    /**
+     * The color the server shows the line in, as the background of its
+     * name. `nil` if the server names none: EFA, TRIAS and OJP never do.
+     * Some HAFAS servers have one color for all lines of a kind.
+     */
+    public var color: Rgb?
+    /**
+     * The color of the line's name on ``Line/color``. A server can name
+     * one of the two without the other.
+     */
+    public var textColor: Rgb?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2840,11 +2879,22 @@ public struct Line: Equatable, Hashable, Codable {
          */product: String?, 
         /**
          * The name of the company that runs the line.
-         */`operator`: String?) {
+         */`operator`: String?, 
+        /**
+         * The color the server shows the line in, as the background of its
+         * name. `nil` if the server names none: EFA, TRIAS and OJP never do.
+         * Some HAFAS servers have one color for all lines of a kind.
+         */color: Rgb?, 
+        /**
+         * The color of the line's name on ``Line/color``. A server can name
+         * one of the two without the other.
+         */textColor: Rgb?) {
         self.name = name
         self.mode = mode
         self.product = product
         self.`operator` = `operator`
+        self.color = color
+        self.textColor = textColor
     }
 
     
@@ -2865,7 +2915,9 @@ struct FfiConverterTypeLine: FfiConverterRustBuffer {
                 name: FfiConverterString.read(from: &buf), 
                 mode: FfiConverterTypeMode.read(from: &buf), 
                 product: FfiConverterOptionString.read(from: &buf), 
-                operator: FfiConverterOptionString.read(from: &buf)
+                operator: FfiConverterOptionString.read(from: &buf), 
+                color: FfiConverterOptionTypeRgb.read(from: &buf), 
+                textColor: FfiConverterOptionTypeRgb.read(from: &buf)
         )
     }
 
@@ -2874,6 +2926,8 @@ struct FfiConverterTypeLine: FfiConverterRustBuffer {
         FfiConverterTypeMode.write(value.mode, into: &buf)
         FfiConverterOptionString.write(value.product, into: &buf)
         FfiConverterOptionString.write(value.`operator`, into: &buf)
+        FfiConverterOptionTypeRgb.write(value.color, into: &buf)
+        FfiConverterOptionTypeRgb.write(value.textColor, into: &buf)
     }
 }
 
@@ -3480,6 +3534,84 @@ func FfiConverterTypeRemark_lift(_ buf: RustBuffer) throws -> Remark {
 #endif
 @Sendable func FfiConverterTypeRemark_lower(_ value: Remark) -> RustBuffer {
     return FfiConverterTypeRemark.lower(value)
+}
+
+
+/**
+ * A color in sRGB.
+ */
+public struct Rgb: Equatable, Hashable, Codable {
+    /**
+     * Red, from 0 to 255.
+     */
+    public var red: UInt8
+    /**
+     * Green, from 0 to 255.
+     */
+    public var green: UInt8
+    /**
+     * Blue, from 0 to 255.
+     */
+    public var blue: UInt8
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Red, from 0 to 255.
+         */red: UInt8, 
+        /**
+         * Green, from 0 to 255.
+         */green: UInt8, 
+        /**
+         * Blue, from 0 to 255.
+         */blue: UInt8) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    
+
+}
+
+#if compiler(>=6)
+extension Rgb: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+struct FfiConverterTypeRgb: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Rgb {
+        return
+            try Rgb(
+                red: FfiConverterUInt8.read(from: &buf), 
+                green: FfiConverterUInt8.read(from: &buf), 
+                blue: FfiConverterUInt8.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Rgb, into buf: inout [UInt8]) {
+        FfiConverterUInt8.write(value.red, into: &buf)
+        FfiConverterUInt8.write(value.green, into: &buf)
+        FfiConverterUInt8.write(value.blue, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+func FfiConverterTypeRgb_lift(_ buf: RustBuffer) throws -> Rgb {
+    return try FfiConverterTypeRgb.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable func FfiConverterTypeRgb_lower(_ value: Rgb) -> RustBuffer {
+    return FfiConverterTypeRgb.lower(value)
 }
 
 
@@ -6793,6 +6925,30 @@ fileprivate struct FfiConverterOptionTypeLegEnd: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeLegEnd.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeRgb: FfiConverterRustBuffer {
+    typealias SwiftType = Rgb?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeRgb.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeRgb.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

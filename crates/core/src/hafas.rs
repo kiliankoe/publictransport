@@ -7,9 +7,11 @@ use serde_json::{Value, json};
 use crate::{
     Coordinate, Departure, DeparturesQuery, Error, GlobalId, Header, HttpRequest, HttpResponse,
     Journey, Leg, LegEnd, LegKind, Line, Location, LocationKind, LocationQuery, Method, Mode,
-    NearbyQuery, Network, Place, Remark, Stopover, Timestamp, Trip, TripTime, Trips, TripsQuery,
-    http::{lenient_list, lenient_text},
+    NearbyQuery, Network, Place, Remark, Rgb, Stopover, Timestamp, Trip, TripTime, Trips,
+    TripsQuery,
+    http::{lenient, lenient_list, lenient_text},
     model::{Board, Target, plain_text},
+    polyline,
 };
 
 /// What a HAFAS mgate server needs to answer, as the operator's own app
@@ -400,6 +402,7 @@ pub(crate) fn trips_request(network: &Network, query: &TripsQuery) -> Result<Htt
         ("outTime", time.map(Value::String)),
         ("numF", query.limit.map(|limit| json!(limit))),
         ("getPasslist", Some(json!(true))),
+        ("getPolyline", Some(json!(true))),
         ("ctxScr", query.page.as_ref().map(|page| json!(page))),
     ]);
     request(network, "TripSearch", &arguments)
@@ -594,6 +597,11 @@ impl<'a> Reader<'a> {
                 .iter()
                 .any(|bits| bits & product.cls.unwrap_or(0) != 0)
         });
+        let icon = product
+            .ico_x
+            .and_then(|index| self.common.icons.get(index))
+            .and_then(|icon| Icon::deserialize(icon).ok());
+        let (color, text_color) = icon.map_or((None, None), |icon| (icon.bg, icon.fg));
         Ok(Line {
             name: product.name.clone().unwrap_or_default(),
             mode: kind.map_or(Mode::Other, |kind| mode(&kind.id)),
@@ -608,6 +616,8 @@ impl<'a> Reader<'a> {
                 .opr_x
                 .and_then(|index| self.common.operators.get(index))
                 .and_then(|operator| operator.name.clone()),
+            color: color.map(Rgb::from),
+            text_color: text_color.map(Rgb::from),
         })
     }
 
@@ -759,6 +769,29 @@ impl<'a> Reader<'a> {
         remarks
     }
 
+    /// The path of a ride, and for each of its stops the place of its
+    /// position in the path. The second list is empty unless the server
+    /// names one place per stop.
+    fn path(&self, journey: &WireJourney) -> (Vec<Coordinate>, Vec<usize>) {
+        let (mut path, mut stops) = (Vec::new(), Vec::new());
+        let refs = journey.poly_g.as_ref().map_or(&[][..], |refs| &refs.paths);
+        for index in refs {
+            let Some(part) = self.common.paths.get(*index) else {
+                continue;
+            };
+            let Ok(part) = Polyline::deserialize(part) else {
+                continue;
+            };
+            let places = part.stops.iter();
+            stops.extend(places.map(|stop| stop.position.saturating_add(path.len())));
+            path.extend(polyline::decode(&part.points, 5));
+        }
+        if stops.len() != journey.stop_l.len() {
+            stops.clear();
+        }
+        (path, stops)
+    }
+
     /// The legs of a section: one per line of a ride whose vehicle goes on
     /// under another line, as EFA, TRIAS, OJP and `OpenTripPlanner` answer.
     fn legs(&self, date: &str, section: &Section) -> Result<Vec<Leg>, Error> {
@@ -800,6 +833,13 @@ impl<'a> Reader<'a> {
         let LegKind::Transit { direction, .. } = &leg.kind else {
             return None;
         };
+        // Without a place per stop the path cannot be cut, and the legs
+        // have none.
+        let (path, places) = self.path(journey);
+        let path_between = |from: usize, to: usize| {
+            let (from, to) = (*places.get(from)?, *places.get(to)?);
+            Some(path.get(from..=to)?.to_vec())
+        };
         parts
             .into_iter()
             .map(|(from, to, product)| {
@@ -825,6 +865,7 @@ impl<'a> Reader<'a> {
                         change(to, Board::Arrivals)?
                     },
                     intermediate_stops: leg.intermediate_stops.get(from..to - 1)?.to_vec(),
+                    path: path_between(from, to).unwrap_or_default(),
                     ..leg.clone()
                 })
             })
@@ -864,6 +905,7 @@ impl<'a> Reader<'a> {
                 .filter(|_| section.kind == "JNY")
                 .and_then(|journey| journey.jid.clone())
                 .filter(|id| !id.is_empty()),
+            path: journey.map_or_else(Vec::new, |journey| self.path(journey).0),
         })
     }
 }
@@ -898,6 +940,61 @@ struct Common {
     /// place in the list and costs only itself.
     #[serde(default, rename = "remL", deserialize_with = "lenient_list")]
     remarks: Vec<Value>,
+    /// Kept as they come, for the same reason.
+    #[serde(default, rename = "icoL", deserialize_with = "lenient_list")]
+    icons: Vec<Value>,
+    #[serde(default, rename = "polyL", deserialize_with = "lenient_list")]
+    paths: Vec<Value>,
+}
+
+/// How to show a product: the colors of its name and of the area behind it.
+#[derive(Deserialize)]
+struct Icon {
+    #[serde(default, deserialize_with = "lenient")]
+    fg: Option<WireColor>,
+    #[serde(default, deserialize_with = "lenient")]
+    bg: Option<WireColor>,
+}
+
+#[derive(Deserialize)]
+struct WireColor {
+    r: u8,
+    g: u8,
+    b: u8,
+}
+
+impl From<WireColor> for Rgb {
+    fn from(color: WireColor) -> Self {
+        Self {
+            red: color.r,
+            green: color.g,
+            blue: color.b,
+        }
+    }
+}
+
+/// A path as an encoded polyline with five digits after the decimal point.
+#[derive(Deserialize)]
+struct Polyline {
+    #[serde(rename = "crdEncYX")]
+    points: String,
+    /// The stops of the ride on the path.
+    #[serde(default, rename = "ppLocRefL", deserialize_with = "lenient_list")]
+    stops: Vec<PathStop>,
+}
+
+/// The position of the path, by its place in the list, that a stop is at.
+#[derive(Deserialize)]
+struct PathStop {
+    #[serde(rename = "ppIdx")]
+    position: usize,
+}
+
+/// The paths of a ride, by their places in the shared list.
+#[derive(Deserialize)]
+struct PathRefs {
+    #[serde(default, rename = "polyXL")]
+    paths: Vec<usize>,
 }
 
 /// A text that journeys and stops refer to.
@@ -1017,6 +1114,8 @@ struct Product {
     name: Option<String>,
     cls: Option<u32>,
     opr_x: Option<usize>,
+    #[serde(default, deserialize_with = "lenient")]
+    ico_x: Option<usize>,
     prod_ctx: Option<ProductContext>,
 }
 
@@ -1066,6 +1165,8 @@ struct WireJourney {
     stb_stop: Option<Stop>,
     #[serde(default)]
     stop_l: Vec<Stop>,
+    #[serde(default, deserialize_with = "lenient")]
+    poly_g: Option<PathRefs>,
     #[serde(default, deserialize_with = "lenient_list")]
     msg_l: Vec<Message>,
 }

@@ -73,6 +73,8 @@ val more = found.later?.let { client.trips(network, from, to, limit = 5, page = 
 
 Some vehicles go on under another line while the travelers stay seated. The leg of the second line has `sameVehicle` set, and such a ride is not counted as a change.
 
+A leg has a `path`, the positions to draw it on a map with, and the line of a ride or a departure has a `color` and a `textColor` for its name. A server that sends none leaves the path empty and the colors unset: EFA, TRIAS and OJP have no colors, and some HAFAS servers have one color for all lines of a kind.
+
 `trips` takes two locations, or two `Place` values for other ends: `asPlace()` makes one from a location or a `Coordinate`, and `Place.Id` names a stop by its ID. `departAt` and `arriveBy` ask for another time than now.
 
 ```kotlin
