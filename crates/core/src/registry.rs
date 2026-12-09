@@ -695,6 +695,7 @@ fn corrected(mut network: Network) -> Network {
     // The address a server has moved to.
     let moved = match network.id.as_str() {
         "mobiliteit-lu-hafas" => Some("https://cdt.hafas.de/gate"),
+        "iarnrod-eireann-hafas" => Some("https://irishrail.hafas.cloud/gate"),
         // The entry names the data portal of the province.
         "sta-efa" => Some("https://efa.sta.bz.it/apb/"),
         // The address in the entry is gone.
