@@ -700,8 +700,10 @@ fn corrected(mut network: Network) -> Network {
         "sta-efa" => Some("https://efa.sta.bz.it/apb/"),
         // The address in the entry is gone.
         "bwegt-efa" => Some("https://www.bwegt.de/bwegt-efa/"),
-        "ooevv-hafas" => Some("https://app.verkehrsauskunft.at/hamm/gate"),
-        "salzburg-hafas" => Some("https://verkehrsauskunft.salzburg.gv.at/hamm/gate"),
+        // The server of Land Salzburg is down, and so is the web app of the
+        // Land, which still asks it. The central server of VAO serves its
+        // client too.
+        "ooevv-hafas" | "salzburg-hafas" => Some("https://app.verkehrsauskunft.at/hamm/gate"),
         "stv-hafas" => Some("https://verkehrsauskunft.verbundlinie.at/hamm/gate"),
         "svv-hafas" => Some("https://fahrplan.salzburg-verkehr.at/hamm/gate"),
         "vkg-hafas" => Some("https://routenplaner.kaerntner-linien.at/hamm/gate"),
